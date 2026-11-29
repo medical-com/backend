@@ -83,9 +83,30 @@ class DashboardAppointmentService {
 
 	async list(data: ListAppointmentsInput): Promise<WithPagination<ClientAppointment>> {
 		const doctorId = await appointmentAccessService.resolveDoctorId(data.account);
-		return appointmentRepository.listDetailed({
-			...data,
-			filters: doctorId === undefined ? data.filters : { ...data.filters, doctorId },
+
+		return db.transaction(async (trx) => {
+			const result = await appointmentRepository.listDetailed(
+				{
+					...data,
+					filters: doctorId === undefined ? data.filters : { ...data.filters, doctorId },
+				},
+				trx,
+			);
+
+			await auditService.recordManyForAccount(
+				data.account,
+				result.data.map((appointment) => ({
+					action: AuditAction.APPOINTMENT_VIEWED,
+					entityType: AuditEntityType.APPOINTMENT,
+					entityId: appointment.id,
+					metadata: {
+						source: "list",
+					},
+				})),
+				trx,
+			);
+
+			return result;
 		});
 	}
 

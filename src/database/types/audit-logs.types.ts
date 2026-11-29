@@ -56,6 +56,7 @@ export enum AuditAction {
 	APPOINTMENT_RESCHEDULED = "appointment.rescheduled",
 	APPOINTMENT_STATUS_CHANGED = "appointment.status_changed",
 	APPOINTMENT_CANCELLED = "appointment.cancelled",
+	APPOINTMENT_VIEWED = "appointment.viewed",
 
 	PATIENT_CREATED = "patient.created",
 	PATIENT_UPDATED = "patient.updated",
@@ -84,3 +85,6 @@ export type AuditChanges = Record<
 		new: unknown;
 	}
 >;
+
+export type AuditLogInsert = Pick<AuditLog, "action" | "actor_type" | "outcome"> &
+	Partial<Omit<AuditLog, "id" | "created_at" | "action" | "actor_type" | "outcome">>;

@@ -4,20 +4,26 @@ import type { Knex } from "knex";
 import { DatabaseError } from "@/core/errors/database-error";
 import { getPaginationParams, withPagination } from "@/core/pagination";
 import type { WithPagination } from "@/types/pagination.type";
-import type { AuditLog, AuditAction, AuditActorType, AuditEntityType, AuditOutcome } from "../types";
+import type { AuditLog, AuditAction, AuditActorType, AuditEntityType, AuditOutcome, AuditLogInsert } from "../types";
 
 export class AuditLogRepository {
-	async insert(
-		data: Pick<AuditLog, "action" | "actor_type" | "outcome"> &
-			Partial<Omit<AuditLog, "id" | "created_at" | "action" | "actor_type" | "outcome">>,
-		trx?: Knex.Transaction,
-	): Promise<AuditLog> {
+	async insert(data: AuditLogInsert, trx?: Knex.Transaction): Promise<AuditLog> {
 		try {
 			const [log] = await (trx ?? db)<AuditLog>("public.audit_logs").insert(data).returning("*");
 
 			if (!log) throw new DatabaseError("Failed to insert audit log");
 
 			return log;
+		} catch (err) {
+			throw new DatabaseError(err);
+		}
+	}
+
+	async insertMany(data: AuditLogInsert[], trx?: Knex.Transaction): Promise<AuditLog[]> {
+		if (data.length === 0) return [];
+
+		try {
+			return await (trx ?? db)<AuditLog>("public.audit_logs").insert(data).returning("*");
 		} catch (err) {
 			throw new DatabaseError(err);
 		}

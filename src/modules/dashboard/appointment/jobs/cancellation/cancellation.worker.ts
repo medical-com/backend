@@ -43,26 +43,24 @@ export class AppointmentCancellationWorker {
 					trx,
 				);
 
-				for (const appointment of appointments) {
-					await auditService.record(
-						{
-							action: AuditAction.APPOINTMENT_CANCELLED,
-							actorType: AuditActorType.SYSTEM,
-							entityType: AuditEntityType.APPOINTMENT,
-							entityId: appointment.id,
-							changes: {
-								status: {
-									old: AppointmentStatus.SCHEDULED,
-									new: AppointmentStatus.CANCELLED,
-								},
-							},
-							metadata: {
-								reason: "appointment_expired",
+				await auditService.recordMany(
+					appointments.map((appointment) => ({
+						action: AuditAction.APPOINTMENT_CANCELLED,
+						actorType: AuditActorType.SYSTEM,
+						entityType: AuditEntityType.APPOINTMENT,
+						entityId: appointment.id,
+						changes: {
+							status: {
+								old: AppointmentStatus.SCHEDULED,
+								new: AppointmentStatus.CANCELLED,
 							},
 						},
-						trx,
-					);
-				}
+						metadata: {
+							reason: "appointment_expired",
+						},
+					})),
+					trx,
+				);
 
 				return appointments.length;
 			});

@@ -116,13 +116,27 @@ class AppointmentMedicalRecordService {
 
 		return db.transaction(async (trx) => {
 			const result = await appointmentRepository.listMedicalRecords(
-				{ doctorId, page: data.page, limit: data.limit },
+				{
+					doctorId,
+					page: data.page,
+					limit: data.limit,
+				},
 				trx,
 			);
 
-			for (const record of result.data) {
-				await this.recordViewed(data.account, record, trx, "list");
-			}
+			await auditService.recordManyForAccount(
+				data.account,
+				result.data.map((record) => ({
+					action: AuditAction.MEDICAL_RECORD_VIEWED,
+					entityType: AuditEntityType.MEDICAL_RECORD,
+					entityId: record.id,
+					metadata: {
+						appointmentId: record.appointment_id,
+						source: "list",
+					},
+				})),
+				trx,
+			);
 
 			return result;
 		});
