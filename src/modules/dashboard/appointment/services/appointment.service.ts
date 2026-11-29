@@ -37,7 +37,7 @@ class DashboardAppointmentService {
 		const availableDate = availableDates.find((item) => item.date === dateKey && item.slots.includes(data.time));
 		if (!availableDate) throw new AppError("The selected time is no longer available", 409);
 
-		return db.transaction(async (trx) => {
+		const appointment = await db.transaction(async (trx) => {
 			const doctorId = availableDate.doctor.id;
 			await this.ensureTimeAvailable(doctorId, startAt, endAt, trx);
 
@@ -65,10 +65,12 @@ class DashboardAppointmentService {
 				trx,
 			);
 
-			await appointmentNotificationService.onCreated(appointment, trx);
-
 			return appointment;
 		});
+
+		await appointmentNotificationService.onCreated(appointment, data.notification);
+
+		return appointment;
 	}
 
 	async findOne(data: FindAppointmentInput): Promise<ClientAppointment> {

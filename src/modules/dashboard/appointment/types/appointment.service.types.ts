@@ -27,6 +27,7 @@ export interface CreateAppointmentInput extends WithAccount {
 	date: Date;
 	time: string;
 	notes?: string | null;
+	notification: boolean;
 }
 
 export interface FindAppointmentInput extends WithAccount {

@@ -1,19 +1,22 @@
-import { subDays } from "date-fns";
-import type { Knex } from "knex";
-import { AppError } from "@/core/errors/app-error";
-import { sendAppointmentCreatedEmail } from "@/core/mail/appointment.mail";
-import { accountRepository, appointmentRepository, doctorRepository } from "@/database/repositories";
+import { workerLogger } from "@/core/logger/worker.logger";
+
+import { accountRepository, doctorRepository } from "@/database/repositories";
+
 import { AppointmentStatus } from "@/database/types";
 import type { Appointment } from "@/database/types";
+
 import type { ClientAppointment } from "@/types/client/appointment.type";
-import { REMINDER_DAYS_BEFORE } from "../appointment.constants";
+
 import { dashboardAppointmentsGateway } from "../appointment.gateway";
 import { appointmentReminderQueue } from "../jobs/reminder/reminder.queue";
 
 class AppointmentNotificationService {
-	async onCreated(appointment: Appointment, trx?: Knex.Transaction): Promise<void> {
-		await this.sendAppointmentCreatedEmail(appointment.id, trx);
-		await this.setReminder(appointment);
+	async onCreated(appointment: Appointment, notification: boolean): Promise<void> {
+		try {
+			await appointmentReminderQueue.schedule(appointment, notification);
+		} catch {
+			workerLogger.error(`Failed to schedule notifications for appointment ${appointment.id}`);
+		}
 	}
 
 	async onStatusChanged(
@@ -21,47 +24,45 @@ class AppointmentNotificationService {
 		updatedAppointment: ClientAppointment,
 		requestedStatus: AppointmentStatus,
 	): Promise<void> {
-		if (requestedStatus === AppointmentStatus.CANCELLED)
-			await appointmentReminderQueue.cancel({ appointmentId: appointment.id });
+		const terminalStatuses = [AppointmentStatus.CANCELLED, AppointmentStatus.COMPLETED, AppointmentStatus.NO_SHOW];
 
-		const doctor = await doctorRepository.findById({ doctorId: appointment.doctor_id });
-		const doctorAccount = doctor
-			? await accountRepository.findByPersonId({ personId: doctor.person_id })
-			: undefined;
+		const tasks = [this.notifyDoctor(appointment, updatedAppointment)];
 
-		if (doctorAccount) {
-			dashboardAppointmentsGateway.statusChanged({
-				accountId: doctorAccount.id,
-				appointmentId: appointment.id,
-				status: updatedAppointment.status,
-			});
+		if (terminalStatuses.includes(requestedStatus)) {
+			tasks.push(
+				appointmentReminderQueue.cancel({
+					appointmentId: appointment.id,
+				}),
+			);
+		}
+
+		const results = await Promise.allSettled(tasks);
+
+		for (const result of results) {
+			if (result.status === "rejected") {
+				workerLogger.error(`Appointment status notification failed for ${appointment.id}`);
+			}
 		}
 	}
 
-	private async sendAppointmentCreatedEmail(id: string, trx?: Knex.Transaction): Promise<void> {
-		const appointment = await appointmentRepository.findDetailedById({ id }, trx);
-		if (!appointment) throw new AppError("Appointment not found", 404);
-
-		await sendAppointmentCreatedEmail({
-			firstName: appointment.patient.firstName,
-			lastName: appointment.patient.lastName,
-			email: appointment.patient.email,
-			date: new Date(appointment.startAt),
-			serviceName: appointment.service.name,
-			duration: appointment.service.duration,
-			doctorName: `${appointment.doctor.firstName} ${appointment.doctor.lastName}`,
+	private async notifyDoctor(appointment: Appointment, updatedAppointment: ClientAppointment): Promise<void> {
+		const doctor = await doctorRepository.findById({
+			doctorId: appointment.doctor_id,
 		});
-	}
 
-	private async setReminder(appointment: Appointment): Promise<void> {
-		const now = new Date();
+		if (!doctor) return;
 
-		for (const daysBefore of REMINDER_DAYS_BEFORE) {
-			const reminderTime = subDays(appointment.start_at, daysBefore);
-			if (reminderTime <= now) continue;
+		const doctorAccount = await accountRepository.findByPersonId({
+			personId: doctor.person_id,
+		});
 
-			await appointmentReminderQueue.add({ appointmentId: appointment.id, reminderTime });
-		}
+		if (!doctorAccount) return;
+
+		dashboardAppointmentsGateway.statusChanged({
+			accountId: doctorAccount.id,
+			appointmentId: appointment.id,
+			status: updatedAppointment.status,
+		});
 	}
 }
 
