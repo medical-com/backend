@@ -11,27 +11,39 @@ class MailService {
 		this.resend = new Resend(config.mail.resend.apiKey);
 	}
 
-	async sendEmail(options: { to: string; subject: string; html: string; from?: string }): Promise<void> {
+	async sendEmail(options: {
+		to: string;
+		subject: string;
+		html: string;
+		from?: string;
+		idempotencyKey?: string;
+	}): Promise<void> {
 		this.throwIfDisabled();
 
-		const { to, subject, html, from = config.mail.from } = options;
+		const { to, subject, html, from = config.mail.from, idempotencyKey } = options;
 
-		if (!config.mail.sendDisabled) {
-			const { error } = await this.resend.emails.send({
+		if (config.mail.sendDisabled) {
+			this.logger.info("Email delivery skipped");
+			return;
+		}
+
+		const { error } = await this.resend.emails.send(
+			{
 				from,
 				to,
 				subject,
 				html,
-			});
+			},
+			idempotencyKey ? { idempotencyKey } : undefined,
+		);
 
-			if (error) {
-				this.logger.error(`Failed to send email to ${to}: ${error.message}`, { to, subject, html, from });
+		if (error) {
+			this.logger.error(`Mail delivery failed: ${error.name}`);
 
-				throw new Error(`Mail delivery failed: ${error.message}`);
-			}
+			throw new Error(`Mail delivery failed: ${error.message}`);
 		}
 
-		this.logger.info(`Email sent to ${to} — subject: "${subject}"`, { to, subject, html, from });
+		this.logger.info("Email accepted by mail provider");
 	}
 
 	async sendEmailVerification(options: { email: string; token: string }): Promise<void> {

@@ -1,60 +1,101 @@
-import { Worker } from "bullmq";
+import { Worker, UnrecoverableError } from "bullmq";
 import { workerRedis } from "@/core/mq";
-import { QUEUE_NAME, type AppointmentReminderJobData } from "./reminder.types";
-import { AppointmentStatus } from "@/database/types";
-import { workerLogger } from "@/core/logger/worker.logger";
-import { sendAppointmentReminderEmail } from "@/core/mail/appointment.mail";
-import { appointmentRepository } from "@/database/repositories";
 
-export class AppointmentReminderWorker {
-	private readonly worker: Worker<AppointmentReminderJobData>;
+import { AppointmentStatus } from "@/database/types";
+import { appointmentRepository } from "@/database/repositories";
+import { workerLogger } from "@/core/logger/worker.logger";
+
+import { sendAppointmentCreatedEmail, sendAppointmentReminderEmail } from "@/core/mail/appointment.mail";
+
+import { QUEUE_NAME, APPOINTMENT_CREATED_JOB, APPOINTMENT_REMINDER_JOB } from "./reminder.types";
+
+import type { AppointmentNotificationJobData } from "./reminder.types";
+
+class AppointmentReminderWorker {
+	private readonly worker: Worker<AppointmentNotificationJobData>;
 
 	constructor() {
-		this.worker = new Worker<AppointmentReminderJobData>(QUEUE_NAME, (job) => this.processJob(job.data), {
-			connection: workerRedis,
-		});
-
-		workerLogger.info("Appointment reminder worker started");
-
-		this.worker.on("error", (error) => {
-			console.error("Appointment reminder worker error:", error);
-		});
-
-		this.worker.on("failed", (job, error) => {
-			console.error("Appointment reminder job failed:", job?.id, error);
-		});
-	}
-
-	private async processJob(data: AppointmentReminderJobData) {
-		workerLogger.info(
-			`Processing appointment reminder for ${data.appointmentId} at ${new Date(data.reminderTime).toISOString()}`,
+		this.worker = new Worker<AppointmentNotificationJobData>(
+			QUEUE_NAME,
+			(job) => this.processJob(job.name, job.data),
+			{
+				connection: workerRedis,
+				concurrency: 5,
+			},
 		);
 
-		const appointment = await appointmentRepository.findDetailedById({ id: data.appointmentId });
+		this.worker.on("error", () => {
+			workerLogger.error("Appointment notification worker error");
+		});
+
+		this.worker.on("failed", (job) => {
+			workerLogger.error(`Appointment notification job ${job?.id ?? "unknown"} failed`);
+		});
+
+		workerLogger.info("Appointment notification worker started");
+	}
+
+	private async processJob(name: string, data: AppointmentNotificationJobData): Promise<void> {
+		const isCreatedJob = name === APPOINTMENT_CREATED_JOB && "kind" in data && data.kind === "created";
+
+		const isReminderJob = name === APPOINTMENT_REMINDER_JOB && "reminderTime" in data;
+
+		if (!isCreatedJob && !isReminderJob) {
+			throw new UnrecoverableError("Unknown appointment notification job");
+		}
+
+		const appointment = await appointmentRepository.findDetailedById({
+			id: data.appointmentId,
+		});
+
 		if (!appointment) {
-			workerLogger.error(`Appointment not found for reminder: ${data.appointmentId}`);
+			workerLogger.warn(`Appointment ${data.appointmentId} no longer exists`);
+
 			return;
 		}
 
-		if (appointment.status !== AppointmentStatus.SCHEDULED && appointment.status !== AppointmentStatus.CONFIRMED) {
-			workerLogger.info(
-				`Skipping reminder for appointment ${data.appointmentId} because its status is ${appointment.status}`,
-			);
+		const allowedStatuses = [AppointmentStatus.SCHEDULED, AppointmentStatus.CONFIRMED];
+
+		if (!allowedStatuses.includes(appointment.status)) return;
+
+		const startAt = new Date(appointment.startAt);
+
+		if (startAt.getTime() <= Date.now()) {
+			workerLogger.info(`Skipping expired notification for appointment ${appointment.id}`);
+
 			return;
 		}
 
-		await sendAppointmentReminderEmail({
+		const emailData = {
 			firstName: appointment.patient.firstName,
 			lastName: appointment.patient.lastName,
 			email: appointment.patient.email,
-			date: new Date(appointment.startAt),
+			date: startAt,
 			serviceName: appointment.service.name,
 			duration: appointment.service.duration,
 			doctorName: `${appointment.doctor.firstName} ${appointment.doctor.lastName}`,
-		});
+		};
+
+		if (isCreatedJob) {
+			await sendAppointmentCreatedEmail({
+				...emailData,
+				idempotencyKey: `appointment-created/${appointment.id}`,
+			});
+
+			return;
+		}
+
+		if (isReminderJob && "reminderTime" in data) {
+			await sendAppointmentReminderEmail({
+				...emailData,
+				idempotencyKey: `appointment-reminder/${appointment.id}/${data.reminderTime}`,
+			});
+		}
 	}
 
 	close(): Promise<void> {
 		return this.worker.close();
 	}
 }
+
+export { AppointmentReminderWorker };

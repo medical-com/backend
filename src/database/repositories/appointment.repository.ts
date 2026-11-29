@@ -8,6 +8,11 @@ import type { ClientAppointment } from "@/types/client/appointment.type";
 import type { WithPagination } from "@/types/pagination.type";
 import { getPaginationParams, withPagination } from "@/core/pagination";
 
+type AppointmentOverlapQuery = {
+	doctorId: string;
+	from: Date;
+	to: Date;
+};
 export class AppointmentRepository {
 	async findMedicalRecordById(
 		data: { id: string },
@@ -231,16 +236,38 @@ export class AppointmentRepository {
 		}
 	}
 
-	async cancelPastAppointments(data: { pastAt: Date }, trx?: Knex.Transaction): Promise<number> {
+	async findByIdForUpdate(data: { id: string }, trx: Knex.Transaction): Promise<Appointment | undefined> {
 		try {
-			return await (trx ?? db)<Appointment>("public.appointments")
-				.where("end_at", "<", data.pastAt)
-				.whereNot("status", AppointmentStatus.COMPLETED)
+			return await trx<Appointment>("public.appointments").where("id", data.id).forUpdate().first();
+		} catch (err) {
+			throw new DatabaseError(err);
+		}
+	}
+
+	async findMedicalRecordByIdForUpdate(
+		data: { id: string },
+		trx: Knex.Transaction,
+	): Promise<AppointmentMedicalRecord | undefined> {
+		try {
+			return await trx<AppointmentMedicalRecord>("public.appointment_medical_records")
+				.where("id", data.id)
+				.forUpdate()
+				.first();
+		} catch (err) {
+			throw new DatabaseError(err);
+		}
+	}
+
+	async cancelPastAppointments(data: { pastAt: Date }, trx: Knex.Transaction): Promise<Appointment[]> {
+		try {
+			return await trx<Appointment>("public.appointments")
+				.where("end_at", "<=", data.pastAt)
+				.where("status", AppointmentStatus.SCHEDULED)
 				.update({
 					status: AppointmentStatus.CANCELLED,
 					updated_at: new Date(),
-					notes: "Automatically cancelled due to being in the past",
-				});
+				})
+				.returning("*");
 		} catch (err) {
 			throw new DatabaseError(err);
 		}
@@ -274,6 +301,32 @@ export class AppointmentRepository {
 				"patient_person.phone as patient_phone",
 				"patient_person.date_of_birth as patient_date_of_birth",
 			);
+	}
+
+	private overlappingAppointmentsQuery(data: AppointmentOverlapQuery, trx?: Knex.Transaction) {
+		return (trx ?? db)<Appointment>("public.appointments")
+			.where("doctor_id", data.doctorId)
+			.where("start_at", "<", data.to)
+			.where("end_at", ">", data.from)
+			.whereNotIn("status", [AppointmentStatus.CANCELLED, AppointmentStatus.NO_SHOW]);
+	}
+
+	async findOverlappingAppointments(data: AppointmentOverlapQuery, trx?: Knex.Transaction): Promise<Appointment[]> {
+		try {
+			return await this.overlappingAppointmentsQuery(data, trx).orderBy("start_at", "asc");
+		} catch (err) {
+			throw new DatabaseError(err);
+		}
+	}
+
+	async hasConflictingAppointment(data: AppointmentOverlapQuery, trx?: Knex.Transaction): Promise<boolean> {
+		try {
+			const appointment = await this.overlappingAppointmentsQuery(data, trx).select("id").first();
+
+			return appointment !== undefined;
+		} catch (err) {
+			throw new DatabaseError(err);
+		}
 	}
 
 	private toClientAppointment(row: any): ClientAppointment {

@@ -1,6 +1,7 @@
 import { mailService } from ".";
+import { calendarDate, timeString } from "@/core/date";
 
-export const sendAppointmentCreatedEmail = async (data: {
+interface AppointmentEmailData {
 	firstName: string;
 	lastName: string;
 	email: string;
@@ -8,54 +9,59 @@ export const sendAppointmentCreatedEmail = async (data: {
 	serviceName: string;
 	duration: number;
 	doctorName: string;
-}) => {
-	const { firstName, lastName, email, date, serviceName, duration, doctorName } = data;
+	idempotencyKey?: string;
+}
 
-	const subject = "Appointment Created";
-	const html = `
-        <p>Dear ${firstName} ${lastName},</p>
-        <p>Your appointment has been successfully created.</p>
-        <p><strong>Appointment Details:</strong></p>
-        <ul>
-            <li>Date: ${date.toISOString().slice(0, 10)}</li>
-            <li>Time: ${date.toISOString().slice(11, 16)}</li>
-            <li>Doctor: ${doctorName}</li>
-            <li>Service: ${serviceName}</li>
-            <li>Duration: ${duration} minutes</li>
-        </ul>
-        <p>Please make sure to arrive 10 minutes before your scheduled time.</p>
-        <p>Thank you for choosing our services.</p>
-    `;
+const escapeHtml = (value: string): string =>
+	value
+		.replaceAll("&", "&amp;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("'", "&#39;");
 
-	await mailService.sendEmail({ to: email, subject, html });
+const createAppointmentEmailHtml = (data: AppointmentEmailData, message: string): string => {
+	return `
+		<p>
+			Dear ${escapeHtml(data.firstName)}
+			${escapeHtml(data.lastName)},
+		</p>
+
+		<p>${escapeHtml(message)}</p>
+
+		<p><strong>Appointment Details:</strong></p>
+
+		<ul>
+			<li>Date: ${calendarDate(data.date)}</li>
+			<li>Time: ${timeString(data.date)}</li>
+			<li>Doctor: ${escapeHtml(data.doctorName)}</li>
+			<li>Service: ${escapeHtml(data.serviceName)}</li>
+			<li>Duration: ${data.duration} minutes</li>
+		</ul>
+
+		<p>
+			Please make sure to arrive 10 minutes
+			before your scheduled time.
+		</p>
+
+		<p>Thank you for choosing our services.</p>
+	`;
 };
 
-export const sendAppointmentReminderEmail = async (data: {
-	firstName: string;
-	lastName: string;
-	email: string;
-	date: Date;
-	serviceName: string;
-	duration: number;
-	doctorName: string;
-}) => {
-	const { firstName, lastName, email, date, serviceName, duration, doctorName } = data;
+export const sendAppointmentCreatedEmail = async (data: AppointmentEmailData): Promise<void> => {
+	await mailService.sendEmail({
+		to: data.email,
+		subject: "Appointment Created",
+		html: createAppointmentEmailHtml(data, "Your appointment has been successfully created."),
+		idempotencyKey: data.idempotencyKey,
+	});
+};
 
-	const subject = "Appointment Reminder";
-	const html = `
-        <p>Dear ${firstName} ${lastName},</p>
-        <p>This is a reminder about your upcoming appointment.</p>
-        <p><strong>Appointment Details:</strong></p>
-        <ul>
-            <li>Date: ${date.toISOString().slice(0, 10)}</li>
-            <li>Time: ${date.toISOString().slice(11, 16)}</li>
-            <li>Doctor: ${doctorName}</li>
-            <li>Service: ${serviceName}</li>
-            <li>Duration: ${duration} minutes</li>
-        </ul>
-        <p>Please make sure to arrive 10 minutes before your scheduled time.</p>
-        <p>Thank you for choosing our services.</p>
-    `;
-
-	await mailService.sendEmail({ to: email, subject, html });
+export const sendAppointmentReminderEmail = async (data: AppointmentEmailData): Promise<void> => {
+	await mailService.sendEmail({
+		to: data.email,
+		subject: "Appointment Reminder",
+		html: createAppointmentEmailHtml(data, "This is a reminder about your upcoming appointment."),
+		idempotencyKey: data.idempotencyKey,
+	});
 };
