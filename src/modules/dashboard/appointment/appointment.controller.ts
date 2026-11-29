@@ -28,7 +28,10 @@ import { appointmentMedicalRecordService as medicalRecordService } from "./servi
 class DashboardAppointmentController {
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST, AccountRole.DOCTOR] })
 	@Throttle({ limit: 30, windowMs: 1000 })
-	async listAvailableDates(req: express.Request, res: express.Response<DashboardAppointmentListAvailableDatesResponse>) {
+	async listAvailableDates(
+		req: express.Request,
+		res: express.Response<DashboardAppointmentListAvailableDatesResponse>,
+	) {
 		const data = validate(DashboardAppointmentListAvailableDatesQuerySchema, req.query);
 		const dates = await availabilityService.listAvailableDates(data);
 		res.json({ data: dates });
@@ -89,7 +92,10 @@ class DashboardAppointmentController {
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.DOCTOR] })
 	@Throttle({ limit: 30, windowMs: 1000 })
-	async listMedicalRecords(req: express.Request, res: express.Response<DashboardAppointmentMedicalRecordListResponse>) {
+	async listMedicalRecords(
+		req: express.Request,
+		res: express.Response<DashboardAppointmentMedicalRecordListResponse>,
+	) {
 		const data = validate(DashboardAppointmentMedicalRecordListQuerySchema, req.query);
 		const result = await medicalRecordService.list({ ...data, account: req.account! });
 		res.json({

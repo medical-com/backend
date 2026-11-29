@@ -23,6 +23,7 @@ import redis from "@/core/redis";
 import { mailService } from "@/core/mail";
 import { createPerson } from "../../core/services/person.service";
 import { auditService } from "@/core/audit/audit.service";
+import { socketSessionService } from "@/core/socket/socket-session.service";
 
 export default class AuthService {
 	async register(data: {
@@ -179,6 +180,7 @@ export default class AuthService {
 		const session = await getSession(data.sessionId);
 
 		await destroySession(data.sessionId);
+		socketSessionService.disconnectSession(data.sessionId);
 
 		if (!session) {
 			await this.recordFailure(AuditAction.LOGOUT, "session_not_found");
@@ -385,6 +387,7 @@ export default class AuthService {
 		}
 
 		await destroyAllSessionsForUser(accountId);
+		socketSessionService.disconnectAccount(accountId);
 
 		return true;
 	}

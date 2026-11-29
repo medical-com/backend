@@ -3,6 +3,9 @@ import { Server as HttpServer } from "http";
 import { config } from "@/core/config";
 import { registerSocketAuth } from "@/core/middleware/socket-auth";
 import { FileLogger } from "@/core/logger";
+import { resolveSessionAccount } from "../security/session-auth";
+
+const SESSION_CHECK_INTERVAL_MS = 30_000;
 
 const logger = new FileLogger("socket.log");
 
@@ -18,14 +21,48 @@ export const createSocketServer = (httpServer: HttpServer) => {
 	registerSocketAuth(io);
 
 	io.on("connection", async (socket) => {
-		const account = socket.data.account;
+		const { account, sessionId } = socket.data;
 
-		await socket.join(`account:${account.id}`);
-		logger.info(`Account ${account.id} connected`);
+		let checking = false;
+
+		const validateSession = async () => {
+			if (checking || !socket.connected) return;
+
+			checking = true;
+
+			try {
+				const currentAccount = await resolveSessionAccount(sessionId);
+				if (!currentAccount) socket.disconnect(true);
+			} catch {
+				socket.disconnect(true);
+			} finally {
+				checking = false;
+			}
+		};
+
+		const interval = setInterval(() => void validateSession(), SESSION_CHECK_INTERVAL_MS);
 
 		socket.on("disconnect", () => {
+			clearInterval(interval);
+
 			logger.info(`Account ${account.id} disconnected`);
 		});
+
+		try {
+			await socket.join(`session:${sessionId}`);
+			await validateSession();
+
+			if (!socket.connected) return;
+
+			await socket.join(`account:${account.id}`);
+			await validateSession();
+
+			if (!socket.connected) return;
+
+			logger.info(`Account ${account.id} connected`);
+		} catch {
+			socket.disconnect(true);
+		}
 	});
 
 	logger.info("Socket server created and authentication middleware registered");
