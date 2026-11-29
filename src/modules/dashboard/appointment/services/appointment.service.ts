@@ -9,8 +9,6 @@ import { AppointmentStatus, AuditAction, AuditEntityType } from "@/database/type
 import type { Appointment } from "@/database/types";
 import type { ClientAppointment } from "@/types/client/appointment.type";
 import type { WithPagination } from "@/types/pagination.type";
-import { APPOINTMENT_QUERY_LIMIT } from "../appointment.constants";
-import { blocksAvailability } from "../appointment.utils";
 import type {
 	CreateAppointmentInput,
 	FindAppointmentInput,
@@ -20,6 +18,7 @@ import type {
 import { appointmentAccessService } from "./appointment-access.service";
 import { appointmentAvailabilityService } from "./appointment-availability.service";
 import { appointmentNotificationService } from "./appointment-notification.service";
+import { appointmentStatusService } from "./appointment.status.service";
 
 class DashboardAppointmentService {
 	async create(data: CreateAppointmentInput): Promise<Appointment> {
@@ -91,44 +90,73 @@ class DashboardAppointmentService {
 	async updateStatus(data: UpdateAppointmentStatusInput): Promise<ClientAppointment> {
 		const { appointment, updatedAppointment } = await db.transaction(async (trx) => {
 			const appointment = await appointmentRepository.findByIdForUpdate({ id: data.id }, trx);
+
 			if (!appointment) throw new AppError("Appointment not found", 404);
 
 			await appointmentAccessService.ensureDoctorAccess(appointment.doctor_id, data.account, trx);
-			await appointmentRepository.updateStatus({ id: data.id, status: data.status }, trx);
 
-			const updatedAppointment = await appointmentRepository.findDetailedById({ id: data.id }, trx);
-			if (!updatedAppointment) throw new AppError("Appointment not found after update", 404);
+			appointmentStatusService.ensureTransition(appointment, data.status, data.account);
 
-			if (appointment.status !== updatedAppointment.status) {
+			if (appointment.status !== data.status) {
+				if (data.status === AppointmentStatus.CANCELLED || data.status === AppointmentStatus.NO_SHOW) {
+					const record = await appointmentRepository.findMedicalRecordByAppointmentId(
+						{ appointmentId: appointment.id },
+						trx,
+					);
+
+					if (record)
+						throw new AppError(
+							"Cannot cancel or mark an appointment as no-show when a medical record exists",
+							409,
+						);
+				}
+
+				await appointmentRepository.updateStatus(
+					{
+						id: data.id,
+						status: data.status,
+					},
+					trx,
+				);
+
 				await auditService.recordForAccount(
 					data.account,
 					{
 						action:
-							updatedAppointment.status === AppointmentStatus.CANCELLED
+							data.status === AppointmentStatus.CANCELLED
 								? AuditAction.APPOINTMENT_CANCELLED
 								: AuditAction.APPOINTMENT_STATUS_CHANGED,
 						entityType: AuditEntityType.APPOINTMENT,
 						entityId: appointment.id,
-						changes: { status: { old: appointment.status, new: updatedAppointment.status } },
+						changes: {
+							status: {
+								old: appointment.status,
+								new: data.status,
+							},
+						},
 					},
 					trx,
 				);
 			}
 
+			const updatedAppointment = await appointmentRepository.findDetailedById({ id: data.id }, trx);
+
+			if (!updatedAppointment) throw new AppError("Appointment not found after update", 404);
+
 			return { appointment, updatedAppointment };
 		});
 
-		await appointmentNotificationService.onStatusChanged(appointment, updatedAppointment, data.status);
+		if (appointment.status !== updatedAppointment.status) {
+			await appointmentNotificationService.onStatusChanged(appointment, updatedAppointment, data.status);
+		}
+
 		return updatedAppointment;
 	}
 
 	private async ensureTimeAvailable(doctorId: string, from: Date, to: Date, trx: Knex.Transaction): Promise<void> {
-		const conflicts = await appointmentRepository.list(
-			{ filters: { doctorId, from, to }, limit: APPOINTMENT_QUERY_LIMIT },
-			trx,
-		);
-		if (conflicts.data.some(blocksAvailability))
-			throw new AppError("The selected time is no longer available", 409);
+		const hasConflict = await appointmentRepository.hasConflictingAppointment({ doctorId, from, to }, trx);
+
+		if (hasConflict) throw new AppError("The selected time is no longer available", 409);
 	}
 
 	private async resolvePatientId(data: CreateAppointmentInput, trx: Knex.Transaction): Promise<string> {

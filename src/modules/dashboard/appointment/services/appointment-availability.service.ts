@@ -12,12 +12,11 @@ import type { ClientAvailableDate } from "@/types/client/appointment.type";
 import {
 	appointmentToTimeIntervals,
 	exceptionToTimeIntervals,
-	blocksAvailability,
 	listAvailableSlots,
 	scheduleToTimeIntervals,
 } from "../appointment.utils";
 import type { ListAvailableDatesForDoctorInput, ListAvailableDatesInput } from "../types/appointment.service.types";
-import { APPOINTMENT_QUERY_LIMIT, MAX_DAYS_IN_ADVANCE } from "../appointment.constants";
+import { MAX_DAYS_IN_ADVANCE } from "../appointment.constants";
 
 const resolveDateRange = (from?: Date, to?: Date) => {
 	const now = new Date();
@@ -76,13 +75,10 @@ class AppointmentAvailabilityService {
 				from: rangeFrom,
 				to: rangeTo,
 			}),
-			appointmentRepository.list({
-				filters: {
-					doctorId: doctor.id,
-					from: rangeFrom,
-					to: rangeTo,
-				},
-				limit: APPOINTMENT_QUERY_LIMIT,
+			appointmentRepository.findOverlappingAppointments({
+				doctorId: doctor.id,
+				from: rangeFrom,
+				to: rangeTo,
 			}),
 		]);
 
@@ -107,8 +103,7 @@ class AppointmentAvailabilityService {
 				dayExceptions
 					.filter((exception) => exception.type === DoctorScheduleExceptionType.UNAVAILABLE)
 					.map((exception) => exceptionToTimeIntervals(exception, date)),
-				appointments.data
-					.filter(blocksAvailability)
+				appointments
 					.filter(
 						(appointment) =>
 							isBefore(appointment.start_at, dayEnd(date)) &&

@@ -18,20 +18,26 @@ import type {
 class AppointmentMedicalRecordService {
 	async create(data: CreateMedicalRecordInput): Promise<AppointmentMedicalRecord> {
 		return db.transaction(async (trx) => {
-			const appointment = await appointmentAccessService.ensureAppointmentAccess(
-				data.appointmentId,
-				data.account,
-				trx,
-			);
+			const appointment = await appointmentRepository.findByIdForUpdate({ id: data.appointmentId }, trx);
+
+			if (!appointment) throw new AppError("Appointment not found", 404);
+
+			await appointmentAccessService.ensureDoctorAccess(appointment.doctor_id, data.account, trx);
+
 			const existing = await appointmentRepository.findMedicalRecordByAppointmentId(
 				{ appointmentId: data.appointmentId },
 				trx,
 			);
+
 			if (existing) throw new AppError("Medical record already exists for this appointment", 409);
+
 			if (isBefore(new Date(), appointment.start_at))
-				throw new AppError("Cannot create medical record for an appointment that has not started", 400);
-			if (appointment.status !== AppointmentStatus.CONFIRMED)
-				throw new AppError("Cannot create medical record for an appointment that is not completed", 400);
+				throw new AppError("Cannot create medical record for an appointment that has not started", 409);
+
+			const allowedStatuses = [AppointmentStatus.CONFIRMED, AppointmentStatus.COMPLETED];
+
+			if (!allowedStatuses.includes(appointment.status))
+				throw new AppError("Medical records require a confirmed or completed appointment", 409);
 
 			const record = await appointmentRepository.insertMedicalRecord(
 				{
@@ -48,7 +54,9 @@ class AppointmentMedicalRecordService {
 					action: AuditAction.MEDICAL_RECORD_CREATED,
 					entityType: AuditEntityType.MEDICAL_RECORD,
 					entityId: record.id,
-					metadata: { appointmentId: record.appointment_id },
+					metadata: {
+						appointmentId: record.appointment_id,
+					},
 				},
 				trx,
 			);
