@@ -5,7 +5,7 @@ import { getRequestContext } from "@/core/context/request-context";
 
 import { AuditAction, AuditActorType, AuditEntityType, AuditOutcome } from "@/database/types";
 
-import type { AccountRole, AuditChanges, AuditLog } from "@/database/types";
+import type { Account, AccountRole, AuditChanges, AuditLog } from "@/database/types";
 
 interface AuditData {
 	action: AuditAction;
@@ -26,7 +26,25 @@ interface AuditData {
 	requestId?: string;
 }
 
+type AccountAuditData = Omit<AuditData, "actorType" | "actorId" | "actorRole">;
+
 class AuditService {
+	async recordForAccount(
+		account: Pick<Account, "id" | "role">,
+		data: AccountAuditData,
+		trx?: Knex.Transaction,
+	): Promise<AuditLog> {
+		return this.record(
+			{
+				...data,
+				actorType: AuditActorType.ACCOUNT,
+				actorId: account.id,
+				actorRole: account.role,
+			},
+			trx,
+		);
+	}
+
 	async record(data: AuditData, trx?: Knex.Transaction): Promise<AuditLog> {
 		const context = getRequestContext();
 

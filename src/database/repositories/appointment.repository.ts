@@ -231,6 +231,28 @@ export class AppointmentRepository {
 		}
 	}
 
+	async findByIdForUpdate(data: { id: string }, trx: Knex.Transaction): Promise<Appointment | undefined> {
+		try {
+			return await trx<Appointment>("public.appointments").where("id", data.id).forUpdate().first();
+		} catch (err) {
+			throw new DatabaseError(err);
+		}
+	}
+
+	async findMedicalRecordByIdForUpdate(
+		data: { id: string },
+		trx: Knex.Transaction,
+	): Promise<AppointmentMedicalRecord | undefined> {
+		try {
+			return await trx<AppointmentMedicalRecord>("public.appointment_medical_records")
+				.where("id", data.id)
+				.forUpdate()
+				.first();
+		} catch (err) {
+			throw new DatabaseError(err);
+		}
+	}
+
 	async cancelPastAppointments(data: { pastAt: Date }, trx?: Knex.Transaction): Promise<number> {
 		try {
 			return await (trx ?? db)<Appointment>("public.appointments")
