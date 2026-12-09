@@ -24,6 +24,7 @@ export const config = {
 	env: env.NODE_ENV,
 	port: env.PORT,
 	clientUrl: env.CLIENT_URL,
+	trustProxy: env.TRUST_PROXY,
 
 	timeZone: env.TIME_ZONE,
 

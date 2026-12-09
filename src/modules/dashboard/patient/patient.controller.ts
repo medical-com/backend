@@ -17,7 +17,7 @@ import { AccountRole } from "@/database/types/accounts.types";
 
 class DashboardPatientController {
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.patient.findOne" })
 	async findOne(req: express.Request, res: express.Response<DashboardPatientFindOneResponse>) {
 		const { id } = validate(DashboardPatientFindOneQuerySchema, req.query);
 
@@ -26,7 +26,7 @@ class DashboardPatientController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.patient.list" })
 	async list(req: express.Request, res: express.Response<DashboardPatientListResponse>) {
 		const { email, name, phoneNumber, pesel, page, limit } = validate(DashboardPatientListQuerySchema, req.query);
 
@@ -44,14 +44,14 @@ class DashboardPatientController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.patient.create" })
 	async create(req: express.Request, res: express.Response<DashboardPatientResponse>) {
 		const patient = await service.create(validate(DashboardPatientSchema, req.body));
 		res.status(201).json(patient);
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.patient.update" })
 	async update(req: express.Request, res: express.Response) {
 		const { id, firstName, lastName, email, phoneNumber, dateOfBirth, pesel } = validate(
 			DashboardPatientUpdateSchema,

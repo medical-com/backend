@@ -27,7 +27,7 @@ import { appointmentMedicalRecordService as medicalRecordService } from "./servi
 
 class DashboardAppointmentController {
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST, AccountRole.DOCTOR] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.listAvailableDates" })
 	async listAvailableDates(
 		req: express.Request,
 		res: express.Response<DashboardAppointmentListAvailableDatesResponse>,
@@ -38,7 +38,7 @@ class DashboardAppointmentController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.create" })
 	async create(req: express.Request, res: express.Response) {
 		const data = validate(DashboardAppointmentSchema, req.body);
 		const appointment = await service.create({ ...data, account: req.account! });
@@ -46,7 +46,7 @@ class DashboardAppointmentController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST, AccountRole.DOCTOR] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.list" })
 	async list(req: express.Request, res: express.Response<DashboardAppointmentListResponse>) {
 		const { page, limit, ...filters } = validate(DashboardAppointmentListQuerySchema, req.query);
 		const result = await service.list({ account: req.account!, filters, page, limit });
@@ -55,14 +55,14 @@ class DashboardAppointmentController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST, AccountRole.DOCTOR] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.findOne" })
 	async findOne(req: express.Request, res: express.Response<DashboardAppointmentFindOneResponse>) {
 		const { id } = validate(DashboardAppointmentFindOneQuerySchema, req.query);
 		res.json(await service.findOne({ id, account: req.account! }));
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST, AccountRole.DOCTOR] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.updateStatus" })
 	async updateStatus(req: express.Request, res: express.Response<DashboardAppointmentUpdateStatusResponse>) {
 		const { id, status } = validate(DashboardAppointmentUpdateStatusSchema, req.body);
 		const appointment = await service.updateStatus({ id, status, account: req.account! });
@@ -70,28 +70,28 @@ class DashboardAppointmentController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.DOCTOR] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.createMedicalRecord" })
 	async createMedicalRecord(req: express.Request, res: express.Response<DashboardAppointmentMedicalRecordResponse>) {
 		const data = validate(DashboardAppointmentMedicalRecordCreateSchema, req.body);
 		res.status(201).json(await medicalRecordService.create({ ...data, account: req.account! }));
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.DOCTOR] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.updateMedicalRecord" })
 	async updateMedicalRecord(req: express.Request, res: express.Response<DashboardAppointmentMedicalRecordResponse>) {
 		const data = validate(DashboardAppointmentMedicalRecordUpdateSchema, req.body);
 		res.json(await medicalRecordService.update({ ...data, account: req.account! }));
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.DOCTOR] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.findOneMedicalRecord" })
 	async findOneMedicalRecord(req: express.Request, res: express.Response<DashboardAppointmentMedicalRecordResponse>) {
 		const data = validate(DashboardAppointmentMedicalRecordFindOneQuerySchema, req.query);
 		res.json(await medicalRecordService.findOne({ ...data, account: req.account! }));
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.DOCTOR] })
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "dashboard.appointment.listMedicalRecords" })
 	async listMedicalRecords(
 		req: express.Request,
 		res: express.Response<DashboardAppointmentMedicalRecordListResponse>,

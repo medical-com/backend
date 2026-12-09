@@ -7,17 +7,19 @@ import Modules from "@/modules";
 
 import { createServer } from "http";
 
+import { config } from "@/core/config";
 import { attachUser } from "@/core/middleware/attach-user";
 import { errorHandler } from "@/core/middleware/error-handler";
 import { notFoundHandler } from "@/core/middleware/not-found-handler";
 import { attachRequestContext } from "@/core/middleware/request-context";
+import { configureTrustProxy } from "@/core/security/trust-proxy";
 import { createSocketServer } from "@/core/socket";
 import { socketManager } from "@/core/socket/socket-manager";
 import { setupBullBoard } from "@/core/mq/bull-board";
 
 const app = express();
 
-app.set("trust proxy", 1);
+configureTrustProxy(app, config.trustProxy);
 
 app.use(attachRequestContext);
 app.use(helmet());

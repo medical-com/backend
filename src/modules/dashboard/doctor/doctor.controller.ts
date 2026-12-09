@@ -31,7 +31,7 @@ import { AccountRole } from "@/database/types/accounts.types";
 
 export default class DashboardDoctorController {
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.findOne" })
 	async findOne(req: express.Request, res: express.Response<DashboardDoctorFindOneResponse>) {
 		const { id } = validate(DashboardDoctorFindOneQuerySchema, req.query);
 
@@ -43,7 +43,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.list" })
 	async list(req: express.Request, res: express.Response<DashboardDoctorListResponse>) {
 		const { firstName, lastName, serviceId, page, limit } = validate(DashboardDoctorListQuerySchema, req.query);
 		const result = await service.list({
@@ -65,7 +65,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.update" })
 	async update(req: express.Request, res: express.Response) {
 		const { id, firstName, lastName, email, phoneNumber, dateOfBirth, pesel, licenseNumber, specialization } =
 			validate(DashboardDoctorUpdateSchema, req.body);
@@ -78,7 +78,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 5, windowMs: 15 * 60 * 1000 })
+	@Throttle({ limit: 5, windowMs: 15 * 60 * 1000, identifier: "dashboard.doctor.create" })
 	async create(req: express.Request, res: express.Response<{ success: boolean }>) {
 		const data = validate(DashboardDoctorSchema, req.body);
 		const success = await service.create(data);
@@ -94,7 +94,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.createSchedule" })
 	async createSchedule(req: express.Request, res: express.Response<DashboardDoctorScheduleResponse>) {
 		const data = validate(DashboardDoctorScheduleSchema, req.body);
 		const schedule = await service.createSchedule(data);
@@ -102,7 +102,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.updateSchedule" })
 	async updateSchedule(req: express.Request, res: express.Response<DashboardDoctorScheduleResponse>) {
 		const data = validate(DashboardDoctorScheduleUpdateSchema, req.body);
 		const schedule = await service.updateSchedule(data);
@@ -110,7 +110,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.listSchedules" })
 	async listSchedules(req: express.Request, res: express.Response<DashboardDoctorScheduleListResponse>) {
 		const { doctorId, doctorName, page, limit } = validate(DashboardDoctorScheduleListQuerySchema, req.query);
 		const result = await service.listSchedules({ filters: { doctorId, doctorName }, page, limit });
@@ -127,7 +127,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.createScheduleException" })
 	async createScheduleException(
 		req: express.Request,
 		res: express.Response<DashboardDoctorScheduleExceptionResponse>,
@@ -139,7 +139,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.updateScheduleException" })
 	async updateScheduleException(
 		req: express.Request,
 		res: express.Response<DashboardDoctorScheduleExceptionResponse>,
@@ -151,7 +151,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.deleteScheduleException" })
 	async deleteScheduleException(req: express.Request, res: express.Response<{ success: boolean }>) {
 		const { id } = validate(DashboardDoctorScheduleExceptionDeleteSchema, req.body);
 		const success = await service.deleteScheduleException({ id });
@@ -159,7 +159,7 @@ export default class DashboardDoctorController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.doctor.listScheduleExceptions" })
 	async listScheduleExceptions(
 		req: express.Request,
 		res: express.Response<DashboardDoctorScheduleExceptionListResponse>,

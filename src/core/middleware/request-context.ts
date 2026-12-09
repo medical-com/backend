@@ -1,19 +1,19 @@
 import { randomUUID } from "node:crypto";
-import { isIP } from "node:net";
 import type { RequestHandler } from "express";
 
 import { requestContext } from "@/core/context/request-context";
+import { normalizeClientIp } from "@/core/security/trust-proxy";
 
 export const attachRequestContext: RequestHandler = (req, res, next) => {
 	const requestId = randomUUID();
-	const ip = req.ip;
+	const normalizedIp = normalizeClientIp(req.ip);
 
 	res.setHeader("X-Request-ID", requestId);
 
 	requestContext.run(
 		{
 			requestId,
-			ipAddress: ip && isIP(ip) ? ip : null,
+			ipAddress: normalizedIp !== "unknown" ? normalizedIp : null,
 			userAgent: req.get("user-agent")?.slice(0, 1024) ?? null,
 		},
 		() => next(),

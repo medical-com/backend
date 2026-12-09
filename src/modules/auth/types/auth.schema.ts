@@ -37,6 +37,7 @@ export type MeResponse = {
 
 export const ConfirmEmailRequestSchema = z.strictObject({
 	token: z.string().length(6).regex(/^\d+$/),
+	email: emailSchema.optional(),
 });
 export type ConfirmEmailRequest = z.infer<typeof ConfirmEmailRequestSchema>;
 export type ConfirmEmailResponse = {
@@ -54,6 +55,7 @@ export type ForgotPasswordResponse = {
 export const ResetPasswordRequestSchema = z.strictObject({
 	token: z.uuid(),
 	password: z.string().min(8).max(72),
+	email: emailSchema.optional(),
 });
 export type ResetPasswordRequest = z.infer<typeof ResetPasswordRequestSchema>;
 export type ResetPasswordResponse = {

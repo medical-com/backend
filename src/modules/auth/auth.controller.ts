@@ -27,8 +27,12 @@ export default class AuthController {
 
 	@ValidateBody(RegisterRequestSchema)
 	@Throttle({
-		limit: 5,
-		windowMs: 15 * 60 * 1000,
+		identifier: "auth.register",
+		rules: [
+			{ strategy: "ip_account", limit: 5, windowMs: 15 * 60 * 1000 },
+			{ strategy: "ip", limit: 10, windowMs: 15 * 60 * 1000 },
+			{ strategy: "account", limit: 5, windowMs: 15 * 60 * 1000 },
+		],
 	})
 	async onRegister(req: express.Request, res: express.Response<RegisterResponse>) {
 		if (req.account) throw new AppError("Already logged in");
@@ -40,8 +44,13 @@ export default class AuthController {
 
 	@ValidateBody(LoginRequestSchema)
 	@Throttle({
-		limit: 5,
-		windowMs: 15 * 60 * 1000,
+		identifier: "auth.login",
+		rules: [
+			{ strategy: "ip_account", limit: 5, windowMs: 15 * 60 * 1000 },
+			{ strategy: "ip", limit: 20, windowMs: 15 * 60 * 1000 },
+			{ strategy: "account", limit: 10, windowMs: 15 * 60 * 1000 },
+		],
+		resetOnSuccess: ["account", "ip_account"],
 	})
 	async onLogin(req: express.Request, res: express.Response<LoginResponse>) {
 		if (req.account) throw new AppError("Already logged in");
@@ -81,8 +90,13 @@ export default class AuthController {
 
 	@ValidateBody(ConfirmEmailRequestSchema)
 	@Throttle({
-		limit: 5,
-		windowMs: 15 * 60 * 1000,
+		identifier: "auth.confirmEmail",
+		rules: [
+			{ strategy: "ip_account", limit: 5, windowMs: 15 * 60 * 1000 },
+			{ strategy: "ip", limit: 5, windowMs: 15 * 60 * 1000 },
+			{ strategy: "account", limit: 10, windowMs: 15 * 60 * 1000 },
+		],
+		resetOnSuccess: ["account", "ip_account"],
 	})
 	async onConfirmEmail(req: express.Request, res: express.Response<ConfirmEmailResponse>) {
 		const { token } = req.body;
@@ -94,8 +108,12 @@ export default class AuthController {
 
 	@ValidateBody(ForgotPasswordRequestSchema)
 	@Throttle({
-		limit: 3,
-		windowMs: 15 * 60 * 1000,
+		identifier: "auth.forgotPassword",
+		rules: [
+			{ strategy: "ip_account", limit: 3, windowMs: 15 * 60 * 1000 },
+			{ strategy: "ip", limit: 10, windowMs: 15 * 60 * 1000 },
+			{ strategy: "account", limit: 5, windowMs: 15 * 60 * 1000 },
+		],
 	})
 	async onForgotPassword(req: express.Request, res: express.Response<ForgotPasswordResponse>) {
 		const { email } = req.body;
@@ -107,8 +125,13 @@ export default class AuthController {
 
 	@ValidateBody(ResetPasswordRequestSchema)
 	@Throttle({
-		limit: 5,
-		windowMs: 15 * 60 * 1000,
+		identifier: "auth.resetPassword",
+		rules: [
+			{ strategy: "ip_account", limit: 5, windowMs: 15 * 60 * 1000 },
+			{ strategy: "ip", limit: 5, windowMs: 15 * 60 * 1000 },
+			{ strategy: "account", limit: 5, windowMs: 15 * 60 * 1000 },
+		],
+		resetOnSuccess: ["account", "ip_account"],
 	})
 	async onResetPassword(req: express.Request, res: express.Response<ResetPasswordResponse>) {
 		const { token, password } = req.body;

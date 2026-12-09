@@ -12,7 +12,7 @@ import { validate } from "@/core/security/validate";
 
 class ProfileController {
 	@RequireAuth()
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "profile.findOneAppointment" })
 	async findOneAppointment(req: express.Request, res: express.Response<ProfileFindOneAppointmentResponse>) {
 		const data = validate(ProfileFindOneAppointmentQuerySchema, req.query);
 		const appointment = await service.findOneAppointment({
@@ -24,7 +24,7 @@ class ProfileController {
 	}
 
 	@RequireAuth()
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "profile.listAppointments" })
 	async listAppointments(req: express.Request, res: express.Response<ProfileListAppointmentsResponse>) {
 		const data = validate(ProfileListAppointmentsQuerySchema, req.query);
 		const appointments = await service.listAppointments({
@@ -42,7 +42,7 @@ class ProfileController {
 	}
 
 	@RequireAuth()
-	@Throttle({ limit: 30, windowMs: 1000 })
+	@Throttle({ limit: 30, windowMs: 1000, identifier: "profile.cancelAppointment" })
 	async cancelAppointment(req: express.Request, res: express.Response<{ success: boolean }>) {
 		const data = validate(ProfileFindOneAppointmentQuerySchema, req.query);
 		const result = await service.cancelAppointment({

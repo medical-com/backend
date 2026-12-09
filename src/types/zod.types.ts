@@ -8,7 +8,11 @@ export const nameSchema = z
 	.min(1)
 	.max(100)
 	.regex(/^[\p{L}\s'-]+$/u, "Name contains invalid characters");
-export const emailSchema = z.email().max(255);
+export const emailSchema = z
+	.string()
+	.trim()
+	.pipe(z.email().max(255))
+	.transform((value) => value.toLowerCase());
 export const peselSchema = z.string().trim().length(11).regex(/^\d+$/);
 export const dateOnlyStringSchema = z.iso.date().refine((value) => value <= new Date().toISOString().slice(0, 10), {
 	message: "Date of birth cannot be in the future",

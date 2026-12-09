@@ -19,7 +19,7 @@ import {
 
 export default class DashboardServiceController {
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.service.findOne" })
 	async findOne(req: express.Request, res: express.Response<DashboardServiceFindOneResponse>) {
 		const { id } = validate(DashboardServiceFindOneQuerySchema, req.query);
 		const data = await service.findOne(id);
@@ -27,7 +27,7 @@ export default class DashboardServiceController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN, AccountRole.RECEPTIONIST] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.service.list" })
 	async list(req: express.Request, res: express.Response<DashboardServiceListResponse>) {
 		const { name, category, page, limit } = validate(DashboardServiceListQuerySchema, req.query);
 		const result = await service.list({ filters: { name, category }, page, limit });
@@ -44,7 +44,7 @@ export default class DashboardServiceController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.service.create" })
 	async create(req: express.Request, res: express.Response<DashboardServiceResponse>) {
 		const data = validate(DashboardServiceSchema, req.body);
 		const created = await service.create(data);
@@ -52,7 +52,7 @@ export default class DashboardServiceController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.service.update" })
 	async update(req: express.Request, res: express.Response<DashboardServiceUpdateResponse>) {
 		const { id, ...update } = validate(DashboardServiceUpdateSchema, req.body);
 		const data = await service.update({ id, update });
@@ -60,7 +60,7 @@ export default class DashboardServiceController {
 	}
 
 	@RequireAuth({ roles: [AccountRole.ADMIN] })
-	@Throttle({ limit: 10, windowMs: 1000 })
+	@Throttle({ limit: 10, windowMs: 1000, identifier: "dashboard.service.delete" })
 	async delete(req: express.Request, res: express.Response<DashboardServiceDeleteResponse>) {
 		const { id } = validate(DashboardServiceDeleteSchema, req.body);
 		const success = await service.delete(id);

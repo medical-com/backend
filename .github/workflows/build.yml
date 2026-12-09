@@ -35,6 +35,16 @@ jobs:
             - name: Lint
               run: npm run lint
 
+            - name: Test
+              run: npm test
+              env:
+                  DB_HOST: localhost
+                  DB_NAME: medical_test
+                  DB_USER: postgres
+                  DB_PASSWORD: postgres
+                  RESEND_API_KEY: re_test_dummy
+                  MAIL_FROM: noreply@example.com
+
             - name: Build
               run: npm run build
 

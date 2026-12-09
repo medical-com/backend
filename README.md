@@ -61,8 +61,13 @@ npm run build               # Build the application
 npm start                   # Run the compiled application
 npm run typecheck           # Check TypeScript types
 npm run lint                # Run lint checks
+npm test                    # Run backend tests
 npm run knex:migrate:latest # Apply database migrations
 ```
+
+## Documentation
+
+- [Rate Limiting (`@Throttle`)](docs/rate-limiting.md)
 
 ## Frontend
 
