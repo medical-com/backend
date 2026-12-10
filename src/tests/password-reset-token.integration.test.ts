@@ -173,6 +173,12 @@ function createTestHarness({ yieldBeforeEval = false }: { yieldBeforeEval?: bool
 			async findByEmail({ email }) {
 				return email === account.email ? { ...account } : undefined;
 			},
+			async findWithPerson() {
+				throw new Error("Unused in password reset test");
+			},
+			async updateLastLoginAt() {
+				return { ...account };
+			},
 			async updatePassword({ id, passwordHash }) {
 				assert.equal(id, account.id);
 				account.password_hash = passwordHash;

@@ -58,8 +58,9 @@ class AppointmentNotificationService {
 
 		if (!doctorAccount) return;
 
-		dashboardAppointmentsGateway.statusChanged({
+		await dashboardAppointmentsGateway.statusChanged({
 			accountId: doctorAccount.id,
+			authVersion: doctorAccount.auth_version,
 			appointmentId: appointment.id,
 			status: updatedAppointment.status,
 		});

@@ -68,6 +68,7 @@ npm run knex:migrate:latest # Apply database migrations
 ## Documentation
 
 - [Rate Limiting (`@Throttle`)](docs/rate-limiting.md)
+- [Session Invalidation (`auth_version`)](docs/session-invalidation.md)
 
 ## Frontend
 

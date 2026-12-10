@@ -4,7 +4,9 @@ import { parse } from "cookie";
 import { SESSION_COOKIE_NAME } from "@/core/security/session.store";
 import { resolveSessionAccount } from "@/core/security/session-auth";
 
-export const registerSocketAuth = (io: Server) => {
+export type SocketAccountResolver = (sessionId: string) => Promise<Awaited<ReturnType<typeof resolveSessionAccount>>>;
+
+export const registerSocketAuth = (io: Server, resolveAccount: SocketAccountResolver = resolveSessionAccount) => {
 	io.use(async (socket, next) => {
 		try {
 			const cookies = parse(socket.handshake.headers.cookie ?? "");
@@ -13,7 +15,7 @@ export const registerSocketAuth = (io: Server) => {
 
 			if (!sessionId) return next(new Error("Authentication required"));
 
-			const account = await resolveSessionAccount(sessionId);
+			const account = await resolveAccount(sessionId);
 
 			if (!account) return next(new Error("Invalid session"));
 
@@ -21,7 +23,10 @@ export const registerSocketAuth = (io: Server) => {
 			socket.data.sessionId = sessionId;
 
 			next();
-		} catch {
+		} catch (error) {
+			console.error("Socket authentication verification failed", {
+				errorName: error instanceof Error ? error.name : "UnknownError",
+			});
 			next(new Error("Authentication failed"));
 		}
 	});

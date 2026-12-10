@@ -33,11 +33,19 @@ import {
 
 export interface AuthServiceDeps {
 	db: { transaction: <T>(callback: (trx: Knex.Transaction) => Promise<T>) => Promise<T> };
-	accountRepo: Pick<typeof accountRepository, "findById" | "findByEmail" | "updatePassword">;
+	accountRepo: Pick<
+		typeof accountRepository,
+		"findById" | "findByEmail" | "findWithPerson" | "updateLastLoginAt" | "updatePassword"
+	>;
 	audit: Pick<typeof auditService, "record">;
 	mail: Pick<typeof mailService, "sendPasswordReset">;
+	createSession: typeof createSession;
+	getSession: typeof getSession;
+	destroySession: typeof destroySession;
 	destroyAllSessions: typeof destroyAllSessionsForUser;
 	disconnectAccount: typeof socketSessionService.disconnectAccount;
+	disconnectSession: typeof socketSessionService.disconnectSession;
+	invalidateResetToken: typeof invalidatePasswordResetTokenForAccount;
 }
 
 export default class AuthService {
@@ -49,8 +57,13 @@ export default class AuthService {
 			accountRepo: accountRepository,
 			audit: auditService,
 			mail: mailService,
+			createSession,
+			getSession,
+			destroySession,
 			destroyAllSessions: destroyAllSessionsForUser,
 			disconnectAccount: (accountId: string) => socketSessionService.disconnectAccount(accountId),
+			disconnectSession: (sessionId: string) => socketSessionService.disconnectSession(sessionId),
+			invalidateResetToken: invalidatePasswordResetTokenForAccount,
 			...deps,
 		};
 	}
@@ -127,7 +140,7 @@ export default class AuthService {
 		email: string;
 		password: string;
 	}): Promise<{ clientAccount: ClientAccount; sessionId: string }> {
-		const exist = await accountRepository.findByEmail({
+		const exist = await this.deps.accountRepo.findByEmail({
 			email: data.email,
 		});
 
@@ -149,7 +162,7 @@ export default class AuthService {
 			throw new AppError("Please verify your email before logging in", 403);
 		}
 
-		const account = await accountRepository.findWithPerson({
+		const account = await this.deps.accountRepo.findWithPerson({
 			accountId: exist.id,
 		});
 
@@ -159,13 +172,13 @@ export default class AuthService {
 			throw new AppError("Account not found", 404);
 		}
 
-		const sessionId = await createSession(account.id);
+		const sessionId = await this.deps.createSession(account.id, account.auth_version);
 
 		try {
-			await db.transaction(async (trx) => {
-				await accountRepository.updateLastLoginAt({ id: account.id }, trx);
+			await this.deps.db.transaction(async (trx) => {
+				await this.deps.accountRepo.updateLastLoginAt({ id: account.id }, trx);
 
-				await auditService.record(
+				await this.deps.audit.record(
 					{
 						action: AuditAction.LOGIN,
 						actorType: AuditActorType.ACCOUNT,
@@ -179,7 +192,7 @@ export default class AuthService {
 			});
 		} catch (error) {
 			try {
-				await destroySession(sessionId);
+				await this.deps.destroySession(sessionId);
 			} catch {
 				console.error("Failed to destroy session after login rollback");
 			}
@@ -206,10 +219,10 @@ export default class AuthService {
 	}
 
 	async logout(data: { sessionId: string }): Promise<boolean> {
-		const session = await getSession(data.sessionId);
+		const session = await this.deps.getSession(data.sessionId);
 
-		await destroySession(data.sessionId);
-		socketSessionService.disconnectSession(data.sessionId);
+		await this.deps.destroySession(data.sessionId);
+		this.deps.disconnectSession(data.sessionId);
 
 		if (!session) {
 			await this.recordFailure(AuditAction.LOGOUT, "session_not_found");
@@ -217,11 +230,11 @@ export default class AuthService {
 			return true;
 		}
 
-		const account = await accountRepository.findById({
+		const account = await this.deps.accountRepo.findById({
 			id: session.userId,
 		});
 
-		await auditService.record({
+		await this.deps.audit.record({
 			action: AuditAction.LOGOUT,
 			actorType: AuditActorType.ACCOUNT,
 			actorId: session.userId,
@@ -422,11 +435,104 @@ export default class AuthService {
 			throw new AppError("Invalid or expired reset token", 400);
 		}
 
-		await invalidatePasswordResetTokenForAccount(tokenData.accountId);
-		await this.deps.destroyAllSessions(tokenData.accountId);
-		this.deps.disconnectAccount(tokenData.accountId);
+		await this.runPostPasswordChangeCleanup(tokenData.accountId);
 
 		return true;
+	}
+
+	async changePassword(data: {
+		accountId: string;
+		currentPassword: string;
+		newPassword: string;
+	}): Promise<boolean> {
+		const newPasswordHash = await hashPassword(data.newPassword);
+
+		const result = await this.deps.db.transaction(async (trx) => {
+			const account = await trx<Account>("public.accounts").where("id", data.accountId).forUpdate().first();
+
+			if (!account) return "account_not_found" as const;
+
+			if (account.status !== AccountStatus.ACTIVE) {
+				return "account_inactive" as const;
+			}
+
+			const passwordMatches = await verifyPassword(data.currentPassword, account.password_hash);
+			if (!passwordMatches) {
+				return "invalid_current_password" as const;
+			}
+
+			await this.deps.accountRepo.updatePassword(
+				{
+					id: account.id,
+					passwordHash: newPasswordHash,
+				},
+				trx,
+			);
+
+			await this.deps.audit.record(
+				{
+					action: AuditAction.PASSWORD_RESET,
+					actorType: AuditActorType.ACCOUNT,
+					actorId: account.id,
+					actorRole: account.role,
+					entityType: AuditEntityType.ACCOUNT,
+					entityId: account.id,
+					metadata: {
+						source: "authenticated_password_change",
+					},
+				},
+				trx,
+			);
+
+			return "success" as const;
+		});
+
+		if (result !== "success") {
+			await this.recordFailure(AuditAction.PASSWORD_RESET, result, data.accountId);
+
+			if (result === "account_not_found") {
+				throw new AppError("Account not found", 404);
+			}
+
+			if (result === "account_inactive") {
+				throw new AppError("Account is not active", 403);
+			}
+
+			throw new AppError("Invalid current password", 401);
+		}
+
+		await this.runPostPasswordChangeCleanup(data.accountId);
+
+		return true;
+	}
+
+	private async runPostPasswordChangeCleanup(accountId: string): Promise<void> {
+		const tasks: Array<{ name: string; run: () => Promise<void> | void }> = [
+			{
+				name: "invalidate_password_reset_token",
+				run: () => this.deps.invalidateResetToken(accountId),
+			},
+			{
+				name: "destroy_all_sessions",
+				run: () => this.deps.destroyAllSessions(accountId),
+			},
+			{
+				name: "disconnect_account_sockets",
+				run: () => this.deps.disconnectAccount(accountId),
+			},
+		];
+
+		const results = await Promise.allSettled(tasks.map((task) => Promise.resolve().then(task.run)));
+
+		for (let i = 0; i < results.length; i += 1) {
+			const result = results[i];
+			if (result?.status === "rejected") {
+				console.error("Post-password-change cleanup step failed", {
+					step: tasks[i]?.name,
+					accountId,
+				});
+			}
+		}
 	}
 
 	private async recordFailure(action: AuditAction, reason: string, accountId?: string): Promise<void> {
