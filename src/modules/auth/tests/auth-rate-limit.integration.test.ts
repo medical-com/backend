@@ -12,7 +12,7 @@ import { configureTrustProxy, parseTrustProxy, type TrustProxySetting } from "@/
 import { AccountRole } from "@/database/types";
 import AuthController from "@/modules/auth/auth.controller";
 import type AuthService from "@/modules/auth/auth.service";
-import { InMemoryRateLimitRedis } from "./helpers/in-memory-redis";
+import { InMemoryRateLimitRedis } from "@/tests/helpers/in-memory-redis";
 
 interface DispatchResult {
 	status: number;

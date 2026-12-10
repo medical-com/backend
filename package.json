@@ -12,7 +12,7 @@
 		"lint": "oxlint --type-aware",
 		"lint:fix": "oxlint --type-aware --fix",
 		"typecheck": "tsc --noEmit",
-		"test": "NODE_ENV=test tsx --test \"src/tests/**/*.test.ts\"",
+		"test": "NODE_ENV=test tsx --test \"src/**/*.test.ts\"",
 		"knex:migrate:make": "NODE_OPTIONS='--import tsx' knex --knexfile ./src/database/knexfile.ts migrate:make",
 		"knex:migrate:latest": "NODE_OPTIONS='--import tsx' knex --knexfile ./src/database/knexfile.ts migrate:latest",
 		"knex:migrate:rollback": "NODE_OPTIONS='--import tsx' knex --knexfile ./src/database/knexfile.ts migrate:rollback",

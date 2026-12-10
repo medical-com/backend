@@ -23,7 +23,7 @@ import { configureTrustProxy } from "@/core/security/trust-proxy";
 import { AccountRole, AccountStatus, type Account } from "@/database/types";
 import AuthController from "@/modules/auth/auth.controller";
 import AuthService from "@/modules/auth/auth.service";
-import { InMemoryRateLimitRedis } from "./helpers/in-memory-redis";
+import { InMemoryRateLimitRedis } from "@/tests/helpers/in-memory-redis";
 
 interface StoredEntry {
 	value: string;
