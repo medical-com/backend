@@ -6,7 +6,7 @@ import { AppointmentStatus } from "../types";
 import type { Appointment, AppointmentMedicalRecord } from "../types";
 import type { ClientAppointment } from "@/types/client/appointment.type";
 import type { WithPagination } from "@/types/pagination.type";
-import { getPaginationParams, withPagination } from "@/core/pagination";
+import { getPaginationParams, withPagination } from "@/core/utils/pagination";
 
 type AppointmentOverlapQuery = {
 	doctorId: string;

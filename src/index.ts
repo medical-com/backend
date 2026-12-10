@@ -1,6 +1,6 @@
 import { server } from "@/server";
 import { config } from "@/core/config";
-import { FileLogger } from "@/core/logger";
+import { FileLogger } from "@/core/infrastructure/logger";
 
 const logger = new FileLogger("server.log");
 

@@ -1,5 +1,5 @@
 import { mailService } from ".";
-import { calendarDate, timeString } from "@/core/date";
+import { calendarDate, timeString } from "@/core/utils/date";
 
 interface AppointmentEmailData {
 	firstName: string;

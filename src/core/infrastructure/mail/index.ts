@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { config } from "@/core/config";
-import { FileLogger } from "@/core/logger";
+import { FileLogger } from "@/core/infrastructure/logger";
 
 class MailService {
 	private readonly resend: Resend;

@@ -1,8 +1,8 @@
 import { AppointmentStatus } from "@/database/types";
 import type { Appointment, DoctorSchedule, DoctorScheduleException } from "@/database/types";
-import { dayEnd, dayStart, timeString } from "@/core/date";
-import { mergeIntervals, subtractIntervals } from "@/core/time-intervals";
-import type { TimeInterval } from "@/core/time-intervals";
+import { dayEnd, dayStart, timeString } from "@/core/utils/date";
+import { mergeIntervals, subtractIntervals } from "@/core/utils/time-intervals";
+import type { TimeInterval } from "@/core/utils/time-intervals";
 
 export function blocksAvailability({ status }: Appointment): boolean {
 	return status !== AppointmentStatus.CANCELLED && status !== AppointmentStatus.NO_SHOW;

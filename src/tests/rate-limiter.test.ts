@@ -9,7 +9,7 @@ import {
 	normalizeEmail,
 	RateLimitStoreError,
 	type RateLimitRedisClient,
-} from "@/core/rate-limit/rate-limiter";
+} from "@/core/security/rate-limit/rate-limiter";
 import { InMemoryRateLimitRedis } from "./helpers/in-memory-redis";
 
 void describe("consumeRateLimit (atomic Redis Lua rate limiter)", async () => {

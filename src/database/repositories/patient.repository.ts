@@ -3,7 +3,7 @@ import db from "..";
 import { DatabaseError } from "@/core/errors/database-error";
 import type { Knex } from "knex";
 import type { WithPagination } from "@/types/pagination.type";
-import { getPaginationParams, withPagination } from "@/core/pagination";
+import { getPaginationParams, withPagination } from "@/core/utils/pagination";
 import type { Patient, Person } from "../types";
 
 export class PatientRepository {

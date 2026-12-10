@@ -1,7 +1,7 @@
 import db from "@/database";
 import { subHours } from "date-fns";
-import { workerLogger } from "@/core/logger/worker.logger";
-import { auditService } from "@/core/audit/audit.service";
+import { workerLogger } from "@/core/infrastructure/logger/worker.logger";
+import { auditService } from "@/core/services/audit.service";
 import { appointmentRepository } from "@/database/repositories";
 import { AppointmentStatus, AuditAction, AuditActorType, AuditEntityType } from "@/database/types";
 import { APPOINTMENT_EXPIRATION_GRACE_HOURS } from "../../appointment.constants";

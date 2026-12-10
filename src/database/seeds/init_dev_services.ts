@@ -1,7 +1,7 @@
 import type { Knex } from "knex";
 
 import data from "./data/services.json";
-import { FileLogger } from "@/core/logger";
+import { FileLogger } from "@/core/infrastructure/logger";
 
 const logger = new FileLogger("seeds.log");
 

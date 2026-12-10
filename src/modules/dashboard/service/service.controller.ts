@@ -1,7 +1,7 @@
 import type express from "express";
 import { AccountRole } from "@/database/types/accounts.types";
-import { RequireAuth } from "@/core/decorators/require-auth";
-import { Throttle } from "@/core/decorators/throttle";
+import { RequireAuth } from "@/core/http/decorators/require-auth";
+import { Throttle } from "@/core/http/decorators/throttle";
 import { validate } from "@/core/security/validate";
 import { dashboardServiceService as service } from "./service.service";
 import {

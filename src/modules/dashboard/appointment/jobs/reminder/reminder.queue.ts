@@ -3,9 +3,9 @@ import { Queue } from "bullmq";
 import type { JobsOptions } from "bullmq";
 
 import { config } from "@/core/config";
-import { queueDefaultOpts } from "@/core/mq";
-import { plusDays } from "@/core/date";
-import { workerLogger } from "@/core/logger/worker.logger";
+import { queueDefaultOpts } from "@/core/infrastructure/mq";
+import { plusDays } from "@/core/utils/date";
+import { workerLogger } from "@/core/infrastructure/logger/worker.logger";
 import type { Appointment } from "@/database/types";
 
 import { REMINDER_DAYS_BEFORE } from "../../appointment.constants";

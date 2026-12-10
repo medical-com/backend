@@ -19,10 +19,10 @@ import type { Account } from "@/database/types";
 import type { ClientAccount } from "@/types/client/account.type";
 import { accountRepository, patientRepository } from "@/database/repositories";
 
-import redis from "@/core/redis";
-import { mailService } from "@/core/mail";
+import redis from "@/core/infrastructure/redis";
+import { mailService } from "@/core/infrastructure/mail";
 import { createPerson } from "../../core/services/person.service";
-import { auditService } from "@/core/audit/audit.service";
+import { auditService } from "@/core/services/audit.service";
 import { socketSessionService } from "@/core/socket/socket-session.service";
 
 export default class AuthService {

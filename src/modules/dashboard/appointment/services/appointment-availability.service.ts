@@ -1,5 +1,5 @@
 import { AppError } from "@/core/errors/app-error";
-import { calendarDate, dayEnd, dayStart, isoDayOfWeek, isBefore, plusDays, withTime } from "@/core/date";
+import { calendarDate, dayEnd, dayStart, isoDayOfWeek, isBefore, plusDays, withTime } from "@/core/utils/date";
 import {
 	appointmentRepository,
 	doctorRepository,

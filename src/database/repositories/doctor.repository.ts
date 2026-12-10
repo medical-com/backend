@@ -4,7 +4,7 @@ import { DatabaseError } from "@/core/errors/database-error";
 import { Knex } from "knex";
 import { Doctor, Person } from "../types";
 import { WithPagination } from "@/types/pagination.type";
-import { getPaginationParams, withPagination } from "@/core/pagination";
+import { getPaginationParams, withPagination } from "@/core/utils/pagination";
 
 export class DoctorRepository {
 	async listWithPerson(

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import db from "@/database";
-import redis from "@/core/redis";
+import redis from "@/core/infrastructure/redis";
 
 import { AppError } from "@/core/errors/app-error";
 import { generateRandomPassword, hashPassword } from "@/core/security/password";
@@ -21,7 +21,7 @@ import {
 	DoctorScheduleExceptionType,
 	Person,
 } from "@/database/types";
-import { mailService } from "@/core/mail";
+import { mailService } from "@/core/infrastructure/mail";
 import type { ClientDoctor } from "@/types/client/doctor.type";
 import type { WithPagination } from "@/types/pagination.type";
 import type { ClientDoctorSchedule, ClientDoctorScheduleException } from "@/types/client/doctor.type";

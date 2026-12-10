@@ -1,7 +1,7 @@
 import type { Knex } from "knex";
 
 import data from "./data/doctors.json";
-import { FileLogger } from "@/core/logger";
+import { FileLogger } from "@/core/infrastructure/logger";
 import { hashPassword } from "@/core/security/password";
 import { AccountRole, AccountStatus } from "../types";
 import { accountRepository, personRepository } from "../repositories";

@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { CookieOptions } from "express";
 import { config } from "@/core/config";
-import redis from "@/core/redis";
+import redis from "@/core/infrastructure/redis";
 
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 const SESSION_KEY_PREFIX = "session:";

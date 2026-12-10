@@ -1,11 +1,11 @@
 import { Worker, UnrecoverableError } from "bullmq";
-import { workerRedis } from "@/core/mq";
+import { workerRedis } from "@/core/infrastructure/mq";
 
 import { AppointmentStatus } from "@/database/types";
 import { appointmentRepository } from "@/database/repositories";
-import { workerLogger } from "@/core/logger/worker.logger";
+import { workerLogger } from "@/core/infrastructure/logger/worker.logger";
 
-import { sendAppointmentCreatedEmail, sendAppointmentReminderEmail } from "@/core/mail/appointment.mail";
+import { sendAppointmentCreatedEmail, sendAppointmentReminderEmail } from "@/core/infrastructure/mail/appointment.mail";
 
 import { QUEUE_NAME, APPOINTMENT_CREATED_JOB, APPOINTMENT_REMINDER_JOB } from "./reminder.types";
 

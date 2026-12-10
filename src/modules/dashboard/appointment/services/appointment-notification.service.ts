@@ -1,4 +1,4 @@
-import { workerLogger } from "@/core/logger/worker.logger";
+import { workerLogger } from "@/core/infrastructure/logger/worker.logger";
 
 import { accountRepository, doctorRepository } from "@/database/repositories";
 

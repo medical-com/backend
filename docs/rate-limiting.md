@@ -1,6 +1,6 @@
 # Rate Limiting (`@Throttle`)
 
-Backend endpoints use the `@Throttle` method decorator ([throttle.ts](../src/core/decorators/throttle.ts)) backed by an atomic Redis Lua fixed-window rate limiter ([rate-limiter.ts](../src/core/rate-limit/rate-limiter.ts)).
+Backend endpoints use the `@Throttle` method decorator ([throttle.ts](../src/core/http/decorators/throttle.ts)) backed by an atomic Redis Lua fixed-window rate limiter ([rate-limiter.ts](../src/core/security/rate-limit/rate-limiter.ts)).
 
 ## How It Works
 
@@ -64,7 +64,7 @@ Client IPs are resolved by Express using `TRUST_PROXY` (validated in [env.schema
 For standard CRUD/dashboard endpoints:
 
 ```ts
-import { Throttle } from "@/core/decorators/throttle";
+import { Throttle } from "@/core/http/decorators/throttle";
 
 export default class ExampleController {
 	@Throttle({
@@ -83,8 +83,8 @@ export default class ExampleController {
 Place `@ValidateBody(...)` above `@Throttle(...)` so invalid request bodies fail validation before consuming rate-limit quota and validated emails are normalized:
 
 ```ts
-import { Throttle } from "@/core/decorators/throttle";
-import { ValidateBody } from "@/core/decorators/validate-body";
+import { Throttle } from "@/core/http/decorators/throttle";
+import { ValidateBody } from "@/core/http/decorators/validate-body";
 
 export default class AuthController {
 	@ValidateBody(LoginRequestSchema)
@@ -114,7 +114,7 @@ export default class AuthController {
 | `resetOnSuccess` | `RateLimitStrategy[]` | No | Strategies whose keys are deleted after the decorated handler resolves without throwing. |
 | `extractEmail` | `(req) => string \| undefined` | No | Custom email extractor; defaults to reading `req.body.email`. Account-scoped rules are skipped if no email is present. |
 | `failOpen` | `boolean` | No (`false`) | When `true`, Redis errors are logged and the request proceeds instead of throwing `503`. |
-| `redisClient` | `RateLimitRedisClient` | No | Custom Redis client override (primarily for tests); defaults to [redis](../src/core/redis/index.ts). |
+| `redisClient` | `RateLimitRedisClient` | No | Custom Redis client override (primarily for tests); defaults to [redis](../src/core/infrastructure/redis/index.ts). |
 
 ## Testing
 

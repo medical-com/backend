@@ -1,4 +1,4 @@
-import { workerLogger } from "@/core/logger/worker.logger";
+import { workerLogger } from "@/core/infrastructure/logger/worker.logger";
 import { AppointmentReminderWorker } from "./reminder/reminder.worker";
 import { AppointmentCancellationWorker } from "./cancellation/cancellation.worker";
 

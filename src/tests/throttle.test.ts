@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it } from "node:test";
 import type express from "express";
-import { Throttle } from "@/core/decorators/throttle";
+import { Throttle } from "@/core/http/decorators/throttle";
 import { AppError } from "@/core/errors/app-error";
-import { RateLimitStoreError, type RateLimitRedisClient } from "@/core/rate-limit/rate-limiter";
+import { RateLimitStoreError, type RateLimitRedisClient } from "@/core/security/rate-limit/rate-limiter";
 import { InMemoryRateLimitRedis } from "./helpers/in-memory-redis";
 
 function createMockRequest(overrides: Partial<express.Request> = {}): express.Request {

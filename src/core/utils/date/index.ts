@@ -13,7 +13,7 @@ import {
 	isEqual as isEqualDateFns,
 } from "date-fns";
 import { pl } from "date-fns/locale";
-import { config } from "../config";
+import { config } from "../../config";
 
 const timeZone = config.timeZone;
 const context = tz(timeZone);

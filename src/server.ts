@@ -8,14 +8,14 @@ import Modules from "@/modules";
 import { createServer } from "http";
 
 import { config } from "@/core/config";
-import { attachUser } from "@/core/middleware/attach-user";
-import { errorHandler } from "@/core/middleware/error-handler";
-import { notFoundHandler } from "@/core/middleware/not-found-handler";
-import { attachRequestContext } from "@/core/middleware/request-context";
+import { attachUser } from "@/core/http/middleware/attach-user";
+import { errorHandler } from "@/core/http/middleware/error-handler";
+import { notFoundHandler } from "@/core/http/middleware/not-found-handler";
+import { attachRequestContext } from "@/core/http/middleware/request-context";
 import { configureTrustProxy } from "@/core/security/trust-proxy";
 import { createSocketServer } from "@/core/socket";
 import { socketManager } from "@/core/socket/socket-manager";
-import { setupBullBoard } from "@/core/mq/bull-board";
+import { setupBullBoard } from "@/core/infrastructure/mq/bull-board";
 
 const app = express();
 

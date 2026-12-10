@@ -1,6 +1,6 @@
 import { AppointmentWorker } from "@/modules/dashboard/appointment/jobs/appointment.worker";
-import { workerRedis } from "@/core/mq";
-import { workerLogger } from "@/core/logger/worker.logger";
+import { workerRedis } from "@/core/infrastructure/mq";
+import { workerLogger } from "@/core/infrastructure/logger/worker.logger";
 
 workerLogger.info("Starting appointment worker...");
 

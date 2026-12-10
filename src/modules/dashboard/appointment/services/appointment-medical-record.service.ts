@@ -1,7 +1,7 @@
 import type { Knex } from "knex";
-import { auditService } from "@/core/audit/audit.service";
+import { auditService } from "@/core/services/audit.service";
 import { AppError } from "@/core/errors/app-error";
-import { isBefore } from "@/core/date";
+import { isBefore } from "@/core/utils/date";
 import db from "@/database";
 import { appointmentRepository } from "@/database/repositories";
 import { AppointmentStatus, AuditAction, AuditEntityType } from "@/database/types";

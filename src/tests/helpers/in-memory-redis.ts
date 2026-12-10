@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import type { RateLimitRedisClient } from "@/core/rate-limit/rate-limiter";
+import type { RateLimitRedisClient } from "@/core/security/rate-limit/rate-limiter";
 
 export interface StoredRateLimitEntry {
 	count: number;

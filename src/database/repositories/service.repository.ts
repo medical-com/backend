@@ -4,7 +4,7 @@ import { DatabaseError } from "@/core/errors/database-error";
 import type { WithPagination } from "@/types/pagination.type";
 import type { Knex } from "knex";
 import type { Service, ServiceCategory } from "../types";
-import { getPaginationParams, withPagination } from "@/core/pagination";
+import { getPaginationParams, withPagination } from "@/core/utils/pagination";
 
 export class ServiceRepository {
 	async findById(data: { id: string }, trx?: Knex.Transaction): Promise<Service | undefined> {

@@ -10,7 +10,7 @@ import {
 	type RateLimitRedisClient,
 	type RateLimitRule,
 	type RateLimitStrategy,
-} from "@/core/rate-limit/rate-limiter";
+} from "@/core/security/rate-limit/rate-limiter";
 import { normalizeClientIp } from "@/core/security/trust-proxy";
 
 type HandlerMethod = (req: express.Request, res: express.Response, ...args: any[]) => any;
@@ -42,7 +42,7 @@ async function getDefaultRedisClient(): Promise<RateLimitRedisClient> {
 		return overrideDefaultRedis;
 	}
 	if (!cachedDefaultRedis) {
-		const module = await import("@/core/redis");
+		const module = await import("@/core/infrastructure/redis");
 		cachedDefaultRedis = module.default;
 	}
 	return cachedDefaultRedis;

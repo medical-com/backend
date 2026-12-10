@@ -1,8 +1,8 @@
 import { Server } from "socket.io";
 import { Server as HttpServer } from "http";
 import { config } from "@/core/config";
-import { registerSocketAuth } from "@/core/middleware/socket-auth";
-import { FileLogger } from "@/core/logger";
+import { registerSocketAuth } from "@/core/socket/socket-auth";
+import { FileLogger } from "@/core/infrastructure/logger";
 import { resolveSessionAccount } from "../security/session-auth";
 
 const SESSION_CHECK_INTERVAL_MS = 30_000;

@@ -6,8 +6,8 @@ import {
 	ProfileListAppointmentsQuerySchema,
 	ProfileListAppointmentsResponse,
 } from "./types/profile.schema";
-import { RequireAuth } from "@/core/decorators/require-auth";
-import { Throttle } from "@/core/decorators/throttle";
+import { RequireAuth } from "@/core/http/decorators/require-auth";
+import { Throttle } from "@/core/http/decorators/throttle";
 import { validate } from "@/core/security/validate";
 
 class ProfileController {

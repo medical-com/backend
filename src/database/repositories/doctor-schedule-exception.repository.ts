@@ -4,7 +4,7 @@ import { DatabaseError } from "@/core/errors/database-error";
 import type { WithPagination } from "@/types/pagination.type";
 import type { Knex } from "knex";
 import type { DoctorScheduleException } from "../types";
-import { getPaginationParams, withPagination } from "@/core/pagination";
+import { getPaginationParams, withPagination } from "@/core/utils/pagination";
 
 export class DoctorScheduleExceptionRepository {
 	async insert(

@@ -2,8 +2,8 @@ import type express from "express";
 import type AuthService from "./auth.service";
 
 import { AppError } from "@/core/errors/app-error";
-import { RequireAuth } from "@/core/decorators/require-auth";
-import { ValidateBody } from "@/core/decorators/validate-body";
+import { RequireAuth } from "@/core/http/decorators/require-auth";
+import { ValidateBody } from "@/core/http/decorators/validate-body";
 import { SESSION_COOKIE_NAME, SESSION_COOKIE_OPTIONS } from "@/core/security/session.store";
 import {
 	ConfirmEmailRequestSchema,
@@ -20,7 +20,7 @@ import type {
 	MeResponse,
 	ResetPasswordResponse,
 } from "./types/auth.schema";
-import { Throttle } from "@/core/decorators/throttle";
+import { Throttle } from "@/core/http/decorators/throttle";
 
 export default class AuthController {
 	constructor(readonly service: AuthService) {}

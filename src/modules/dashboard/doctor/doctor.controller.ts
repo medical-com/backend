@@ -25,8 +25,8 @@ import type {
 import { validate } from "@/core/security/validate";
 
 import { dashboardDoctorService as service } from "./doctor.service";
-import { RequireAuth } from "@/core/decorators/require-auth";
-import { Throttle } from "@/core/decorators/throttle";
+import { RequireAuth } from "@/core/http/decorators/require-auth";
+import { Throttle } from "@/core/http/decorators/throttle";
 import { AccountRole } from "@/database/types/accounts.types";
 
 export default class DashboardDoctorController {

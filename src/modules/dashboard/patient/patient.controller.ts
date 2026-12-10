@@ -11,8 +11,8 @@ import {
 	DashboardPatientFindOneResponse,
 } from "./types/patient.schema";
 import { dashboardPatientService as service } from "./patient.service";
-import { RequireAuth } from "@/core/decorators/require-auth";
-import { Throttle } from "@/core/decorators/throttle";
+import { RequireAuth } from "@/core/http/decorators/require-auth";
+import { Throttle } from "@/core/http/decorators/throttle";
 import { AccountRole } from "@/database/types/accounts.types";
 
 class DashboardPatientController {

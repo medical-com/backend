@@ -2,7 +2,7 @@ import db from "..";
 
 import type { Knex } from "knex";
 import { DatabaseError } from "@/core/errors/database-error";
-import { getPaginationParams, withPagination } from "@/core/pagination";
+import { getPaginationParams, withPagination } from "@/core/utils/pagination";
 import type { WithPagination } from "@/types/pagination.type";
 import type { AuditLog, AuditAction, AuditActorType, AuditEntityType, AuditOutcome, AuditLogInsert } from "../types";
 

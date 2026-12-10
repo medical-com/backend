@@ -3,7 +3,7 @@ import { Account, AccountRole, AccountStatus, Person } from "../types";
 import { hashPassword } from "@/core/security/password";
 
 import data from "./data/accounts.json";
-import { FileLogger } from "@/core/logger";
+import { FileLogger } from "@/core/infrastructure/logger";
 
 const logger = new FileLogger("seeds.log");
 
