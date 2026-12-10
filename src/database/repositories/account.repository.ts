@@ -23,7 +23,10 @@ export class AccountRepository {
 
 	async findByPersonId(data: { personId: string }, trx?: Knex.Transaction): Promise<Account | undefined> {
 		try {
-			return await (trx || db)<Account>("public.accounts").select("*").where({ person_id: data.personId }).first();
+			return await (trx || db)<Account>("public.accounts")
+				.select("*")
+				.where({ person_id: data.personId })
+				.first();
 		} catch (err) {
 			throw new DatabaseError(err);
 		}
@@ -39,6 +42,7 @@ export class AccountRepository {
 				"a.email_verified",
 				"a.last_login_at",
 				"a.password_hash",
+				"a.auth_version",
 
 				"p.id as person_id",
 				"p.first_name",
@@ -82,7 +86,9 @@ export class AccountRepository {
 	}
 
 	async insert(
-		data: Omit<Account, "id" | "last_login_at" | "created_at" | "updated_at">,
+		data: Omit<Account, "id" | "auth_version" | "last_login_at" | "created_at" | "updated_at"> & {
+			auth_version?: number;
+		},
 		trx?: Knex.Transaction,
 	): Promise<Account> {
 		try {
@@ -155,8 +161,13 @@ export class AccountRepository {
 
 	async updatePassword(data: { id: string; passwordHash: string }, trx?: Knex.Transaction): Promise<Account> {
 		try {
-			const [account] = await (trx || db)<Account>("public.accounts")
-				.update({ password_hash: data.passwordHash })
+			const query = trx || db;
+			const [account] = await query<Account>("public.accounts")
+				.update({
+					password_hash: data.passwordHash,
+					auth_version: query.raw("auth_version + 1"),
+					updated_at: query.fn.now(),
+				})
 				.where({ id: data.id })
 				.returning("*");
 			if (!account) throw new DatabaseError(new Error("Update did not return a row"));

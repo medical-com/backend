@@ -5,6 +5,7 @@ export interface Account {
 	email: string;
 	email_verified: boolean;
 	password_hash: string;
+	auth_version: number;
 	role: AccountRole;
 	status: AccountStatus;
 	last_login_at: Date | null;

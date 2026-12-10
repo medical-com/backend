@@ -1,4 +1,5 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
+import type { Knex } from "knex";
 
 import db from "@/database";
 
@@ -24,8 +25,36 @@ import { mailService } from "@/core/infrastructure/mail";
 import { createPerson } from "../../core/services/person.service";
 import { auditService } from "@/core/services/audit.service";
 import { socketSessionService } from "@/core/socket/socket-session.service";
+import {
+	consumePasswordResetToken,
+	invalidatePasswordResetTokenForAccount,
+	issuePasswordResetToken,
+} from "@/core/security/password-reset-token.store";
+
+export interface AuthServiceDeps {
+	db: { transaction: <T>(callback: (trx: Knex.Transaction) => Promise<T>) => Promise<T> };
+	accountRepo: Pick<typeof accountRepository, "findById" | "findByEmail" | "updatePassword">;
+	audit: Pick<typeof auditService, "record">;
+	mail: Pick<typeof mailService, "sendPasswordReset">;
+	destroyAllSessions: typeof destroyAllSessionsForUser;
+	disconnectAccount: typeof socketSessionService.disconnectAccount;
+}
 
 export default class AuthService {
+	private readonly deps: AuthServiceDeps;
+
+	constructor(deps: Partial<AuthServiceDeps> = {}) {
+		this.deps = {
+			db,
+			accountRepo: accountRepository,
+			audit: auditService,
+			mail: mailService,
+			destroyAllSessions: destroyAllSessionsForUser,
+			disconnectAccount: (accountId: string) => socketSessionService.disconnectAccount(accountId),
+			...deps,
+		};
+	}
+
 	async register(data: {
 		firstName: string;
 		lastName: string;
@@ -300,21 +329,20 @@ export default class AuthService {
 	}
 
 	async createPasswordResetToken(data: { accountId: string }): Promise<string> {
-		const account = await accountRepository.findById({
+		const account = await this.deps.accountRepo.findById({
 			id: data.accountId,
 		});
 
 		if (!account) throw new AppError("Account not found", 404);
 
-		const token = randomUUID();
-
-		await redis.set(`password_reset_token:${token}`, account.id, "EX", 60 * 60);
-
-		return token;
+		return await issuePasswordResetToken({
+			accountId: account.id,
+			authVersion: account.auth_version,
+		});
 	}
 
 	async forgotPassword(data: { email: string }): Promise<boolean> {
-		const account = await accountRepository.findByEmail({
+		const account = await this.deps.accountRepo.findByEmail({
 			email: data.email,
 		});
 
@@ -328,12 +356,12 @@ export default class AuthService {
 			accountId: account.id,
 		});
 
-		await mailService.sendPasswordReset({
+		await this.deps.mail.sendPasswordReset({
 			email: account.email,
 			token,
 		});
 
-		await auditService.record({
+		await this.deps.audit.record({
 			action: AuditAction.PASSWORD_RESET_REQUESTED,
 			actorType: AuditActorType.ANONYMOUS,
 			entityType: AuditEntityType.ACCOUNT,
@@ -344,9 +372,9 @@ export default class AuthService {
 	}
 
 	async resetPassword(data: { token: string; password: string }): Promise<boolean> {
-		const accountId = await redis.getdel(`password_reset_token:${data.token}`);
+		const tokenData = await consumePasswordResetToken(data.token);
 
-		if (!accountId) {
+		if (!tokenData) {
 			await this.recordFailure(AuditAction.PASSWORD_RESET, "invalid_or_expired_token");
 
 			throw new AppError("Invalid or expired reset token", 400);
@@ -354,12 +382,16 @@ export default class AuthService {
 
 		const passwordHash = await hashPassword(data.password);
 
-		const result = await db.transaction(async (trx) => {
-			const account = await trx<Account>("public.accounts").where("id", accountId).forUpdate().first();
+		const result = await this.deps.db.transaction(async (trx) => {
+			const account = await trx<Account>("public.accounts").where("id", tokenData.accountId).forUpdate().first();
 
-			if (!account) return false;
+			if (!account) return "account_not_found" as const;
 
-			await accountRepository.updatePassword(
+			if (account.auth_version !== tokenData.authVersion) {
+				return "auth_version_mismatch" as const;
+			}
+
+			await this.deps.accountRepo.updatePassword(
 				{
 					id: account.id,
 					passwordHash,
@@ -367,7 +399,7 @@ export default class AuthService {
 				trx,
 			);
 
-			await auditService.record(
+			await this.deps.audit.record(
 				{
 					action: AuditAction.PASSWORD_RESET,
 					actorType: AuditActorType.ANONYMOUS,
@@ -377,24 +409,29 @@ export default class AuthService {
 				trx,
 			);
 
-			return true;
+			return "success" as const;
 		});
 
-		if (!result) {
-			await this.recordFailure(AuditAction.PASSWORD_RESET, "account_not_found", accountId);
+		if (result !== "success") {
+			await this.recordFailure(AuditAction.PASSWORD_RESET, result, tokenData.accountId);
 
-			throw new AppError("Account not found", 404);
+			if (result === "account_not_found") {
+				throw new AppError("Account not found", 404);
+			}
+
+			throw new AppError("Invalid or expired reset token", 400);
 		}
 
-		await destroyAllSessionsForUser(accountId);
-		socketSessionService.disconnectAccount(accountId);
+		await invalidatePasswordResetTokenForAccount(tokenData.accountId);
+		await this.deps.destroyAllSessions(tokenData.accountId);
+		this.deps.disconnectAccount(tokenData.accountId);
 
 		return true;
 	}
 
 	private async recordFailure(action: AuditAction, reason: string, accountId?: string): Promise<void> {
 		try {
-			await auditService.record({
+			await this.deps.audit.record({
 				action,
 				actorType: AuditActorType.ANONYMOUS,
 				outcome: AuditOutcome.FAILURE,
