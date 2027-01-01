@@ -43,6 +43,7 @@ export enum AuditEntityType {
 	DOCTOR_SCHEDULE = "doctor_schedule",
 	MEDICAL_RECORD = "medical_record",
 	SERVICE = "service",
+	AUDIT_LOG = "audit_log",
 }
 
 export enum AuditAction {
@@ -76,6 +77,9 @@ export enum AuditAction {
 	SERVICE_CREATED = "service.created",
 	SERVICE_UPDATED = "service.updated",
 	SERVICE_DELETED = "service.deleted",
+
+	AUDIT_LOG_LIST_VIEWED = "audit_log.list_viewed",
+	AUDIT_LOG_DETAIL_VIEWED = "audit_log.detail_viewed",
 }
 
 export type AuditChanges = Record<
